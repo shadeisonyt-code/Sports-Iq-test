@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<title>Test Your Sports IQ</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #050505; font-family: Arial, Helvetica, sans-serif; }
+  body { min-height: 100vh; display: grid; place-items: center; overflow: hidden; }
+  button { font: inherit; }
+  .stage {
+    position: relative;
+    width: min(100vw, 177.69vh);
+    aspect-ratio: 1800 / 1013;
+    overflow: hidden;
+    background: #050505;
+    isolation: isolate;
+  }
+  .stage-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: -1; user-select: none; pointer-events: none; }
+  .screen { position: absolute; inset: 0; display: none; }
+  .screen.active { display: block; }
+  .hotspot {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.1% 2%;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    text-align: center;
+    font-weight: 900;
+    line-height: 1.12;
+    letter-spacing: .02em;
+    cursor: pointer;
+    text-shadow: 0 2px 5px rgba(0,0,0,.45);
+    transition: filter .15s ease, transform .15s ease, outline-color .15s ease;
+    overflow: hidden;
+  }
+  .hotspot:hover, .hotspot:focus-visible { outline: 3px solid rgba(255,255,255,.88); outline-offset: -5px; filter: brightness(1.08); }
+  .hotspot:focus-visible { outline-style: dashed; }
+  .hotspot:active { transform: scale(.985); }
+  .dark-text { color: #14231f; text-shadow: none; }
+  .home-action { font-size: clamp(16px, 2.05vw, 37px); letter-spacing: .04em; }
+  .selection-title {
+    position: absolute; left: 10%; top: 8%; width: 80%; height: 15%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: clamp(20px, 3.3vw, 58px); font-weight: 1000;
+    letter-spacing: .07em; text-align: center; text-shadow: 0 4px 8px #000;
+  }
+  .sport-choice { font-size: clamp(17px, 2.1vw, 38px); }
+  .instruction-copy {
+    position: absolute; left: 7.5%; top: 22%; width: 85%; height: 48%;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; color: #fff; padding: 2.5%; text-shadow: 0 3px 9px #000;
+  }
+  .instruction-copy h2 { margin: 0 0 2%; font-size: clamp(25px, 4vw, 68px); letter-spacing: .04em; }
+  .instruction-copy p { margin: 0; max-width: 90%; font-size: clamp(15px, 1.75vw, 31px); line-height: 1.35; }
+  .instruction-tile { font-size: clamp(13px, 1.65vw, 29px); }
+  .question-panel { position: absolute; display: flex; flex-direction: column; justify-content: center; padding: 1.3% 2.6%; overflow: hidden; }
+  .question-meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(155px, 37%) auto;
+    gap: clamp(7px, .9vw, 16px);
+    align-items: center;
+    width: 100%;
+    font-size: clamp(9px, .95vw, 17px);
+    font-weight: 900;
+    letter-spacing: .055em;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+  .question-meta-left { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .timer-cylinder {
+    position: relative;
+    height: clamp(22px, 2.8vw, 42px);
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,.92);
+    background: rgba(8,17,28,.82);
+    box-shadow: inset 0 3px 7px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.35);
+  }
+  .timer-cylinder::after {
+    content: "";
+    position: absolute;
+    left: 4px; right: 4px; top: 3px;
+    height: 32%;
+    border-radius: 999px;
+    background: rgba(255,255,255,.24);
+    pointer-events: none;
+  }
+  .timer-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 100%;
+    border-radius: inherit;
+    background: linear-gradient(180deg, #71f2bd 0%, #20c982 48%, #087b50 100%);
+    box-shadow: inset 0 -3px 5px rgba(0,0,0,.2), 0 0 10px rgba(35,225,151,.45);
+    transition: width .1s linear, background .2s ease;
+  }
+  .timer-cylinder.urgent .timer-fill { background: linear-gradient(180deg, #ff9a9a 0%, #f04452 52%, #a90c24 100%); box-shadow: 0 0 12px rgba(255,52,76,.7); }
+  .timer-text {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: clamp(10px, 1.05vw, 18px);
+    font-weight: 1000; letter-spacing: .025em;
+    text-shadow: 0 1px 4px #000;
+    font-variant-numeric: tabular-nums;
+    z-index: 2;
+  }
+  .question-prompt { margin: 1.4% 0 0; font-size: clamp(15px, 1.52vw, 28px); line-height: 1.16; font-weight: 900; text-align: center; overflow-wrap: anywhere; }
+  .question-feedback { margin-top: 1%; text-align: center; font-size: clamp(10px, .92vw, 17px); line-height: 1.15; font-weight: 800; }
+  .continue-button {
+    display: none;
+    justify-self: end;
+    white-space: nowrap;
+    padding: .48em .9em;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    color: inherit;
+    background: rgba(0,0,0,.28);
+    font-weight: 1000;
+    font-size: clamp(9px, .9vw, 16px);
+    cursor: pointer;
+    text-shadow: 0 1px 4px rgba(0,0,0,.65);
+  }
+  .continue-button:hover, .continue-button:focus-visible { background: rgba(255,255,255,.22); outline: 2px solid rgba(255,255,255,.9); outline-offset: 2px; }
+  .question-panel.answered .continue-button { display: inline-block; }
+  .answer-hotspot { font-size: clamp(12px, 1.12vw, 21px); font-weight: 800; letter-spacing: 0; line-height: 1.12; padding: 1% 2%; }
+  .answer-hotspot .answer-label { max-width: 100%; max-height: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .answer-hotspot.chosen-correct { outline: 4px solid #16a66a; outline-offset: -7px; }
+  .answer-hotspot.chosen-wrong { outline: 4px solid #e53d4c; outline-offset: -7px; }
+  .answer-hotspot.reveal-correct { outline: 4px solid #16a66a; outline-offset: -7px; }
+  .result-content {
+    position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; color: #fff; padding: 3%; text-shadow: 0 3px 10px rgba(0,0,0,.45);
+  }
+  .result-kicker { font-weight: 900; font-size: clamp(14px, 1.5vw, 27px); letter-spacing: .13em; }
+  .result-number { font-size: clamp(48px, 7vw, 122px); font-weight: 1000; line-height: .98; margin: 2% 0; }
+  .result-message { font-size: clamp(15px, 1.7vw, 30px); font-weight: 800; }
+  .result-actions { display: flex; gap: 2%; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 3%; }
+  .result-action { color: inherit; background: transparent; border: 2px solid currentColor; border-radius: 999px; padding: .65em 1.5em; font-size: clamp(12px, 1.25vw, 22px); font-weight: 900; cursor: pointer; text-shadow: none; }
+  .result-action:hover, .result-action:focus-visible { background: rgba(255,255,255,.15); outline: 2px solid currentColor; outline-offset: 3px; }
+  .football-score-title { position: absolute; display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(15px,2vw,34px);font-weight:1000;letter-spacing:.08em;color:#102b42;text-shadow:none; }
+  .football-score-main { position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#042315;padding:2%; }
+  .football-score-main .result-number { color:#041f12; text-shadow:none; }
+  .football-score-main .result-message { color:#063b24; }
+  .football-score-replay { position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:clamp(14px,1.7vw,29px);font-weight:1000; }
+  .small-link { color:inherit; background:transparent; border:0; text-decoration:underline; font-weight:900; font-size:clamp(12px,1.15vw,21px); cursor:pointer; margin-top:2%; }
+  .visually-hidden { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0; }
+  @media (max-aspect-ratio: 1/1) {
+    body { overflow: auto; align-items: start; }
+    .stage { width: 100vw; }
+    .question-prompt { font-size: clamp(13px, 2.4vw, 25px); }
+    .question-meta { grid-template-columns: minmax(0, 1fr) minmax(112px, 37%) auto; gap: 5px; }
+    .question-meta-left { font-size: clamp(8px, 1.35vw, 14px); }
+    .timer-cylinder { height: clamp(20px, 3.2vw, 32px); }
+    .continue-button { font-size: clamp(8px, 1.35vw, 13px); padding: .4em .65em; }
+    .answer-hotspot { font-size: clamp(10px, 1.8vw, 18px); }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage" aria-live="off">
+  <img id="stageBg" class="stage-bg" src="images/page-01.webp" alt="">
+
+  <section class="screen active" id="homeScreen" aria-label="Home">
+    <button class="hotspot home-action" style="left:13.22%;top:72.60%;width:38.10%;height:16.88%;" id="goSports">START QUIZ</button>
+    <button class="hotspot home-action" style="left:53.72%;top:72.50%;width:38.20%;height:18.06%;" id="goInstructions">HOW TO PLAY</button>
+  </section>
+
+  <section class="screen" id="sportsScreen" aria-label="Choose a sport">
+    <div class="selection-title">CHOOSE YOUR SPORT</div>
+    <div id="sportButtons"></div>
+  </section>
+
+  <section class="screen" id="instructionsScreen" aria-label="How to play">
+    <div class="instruction-copy">
+      <h2>HOW TO PLAY</h2>
+      <p>Choose one of the six sports, answer 10 randomly selected questions, and beat the 15-second timer. Every correct answer earns 1 point. Good luck!</p>
+    </div>
+    <div class="hotspot instruction-tile" style="left:5.61%;top:73.74%;width:25.28%;height:20.24%;cursor:default;">10 QUESTIONS</div>
+    <div class="hotspot instruction-tile" style="left:38.78%;top:73.74%;width:25.22%;height:20.24%;cursor:default;">15-SECOND TIMER</div>
+    <button class="hotspot instruction-tile" style="left:70.11%;top:73.74%;width:25.22%;height:20.24%;" id="instructionsTile3">CHOOSE A SPORT →</button>
+  </section>
+
+  <section class="screen" id="quizScreen" aria-label="Sports quiz">
+    <div class="question-panel" id="questionPanel">
+      <div class="question-meta">
+        <span class="question-meta-left" id="questionMetaLeft">SPORT · QUESTION 1 / 10</span>
+        <div class="timer-cylinder" id="timerCylinder" role="timer" aria-label="15 seconds remaining">
+          <span class="timer-fill" id="timerFill"></span>
+          <span class="timer-text" id="timerText">15s</span>
+        </div>
+        <button class="continue-button" id="continueButton" type="button">NEXT →</button>
+      </div>
+      <div class="question-prompt" id="questionText">Question text</div>
+      <div class="question-feedback" id="feedbackText" aria-live="polite"></div>
+    </div>
+    <div id="answerButtons"></div>
+  </section>
+
+  <section class="screen" id="resultScreen" aria-label="Quiz result">
+    <div id="genericResult" class="result-content" style="left:6.5%;top:20.3%;width:87%;height:73%;">
+      <div class="result-kicker" id="resultSport">FINAL RESULT</div>
+      <div class="result-number" id="resultScore">0 / 10</div>
+      <div class="result-message" id="resultMessage">Great effort!</div>
+      <div class="result-actions">
+        <button class="result-action" id="replayButton">PLAY AGAIN</button>
+        <button class="result-action" id="chooseSportButton">CHOOSE ANOTHER SPORT</button>
+      </div>
+    </div>
+    <div id="footballResult" style="display:none;">
+      <div class="football-score-title" style="left:40.33%;top:10.1%;width:47.9%;height:18.95%;">FOOTBALL · FULL TIME</div>
+      <div class="football-score-main" style="left:34.72%;top:34.16%;width:59.22%;height:29.81%;">
+        <div class="result-number" id="footballResultScore">0 / 10</div>
+        <div class="result-message" id="footballResultMessage">Great effort!</div>
+        <button class="small-link" id="footballChooseButton">CHOOSE ANOTHER SPORT</button>
+      </div>
+      <button class="football-score-replay" style="left:23.66%;top:73.25%;width:35.5%;height:18.95%;background:transparent;border:0;cursor:pointer;" id="footballReplayButton">PLAY AGAIN</button>
+    </div>
+  </section>
+</div>
+
+<script>
+'use strict';
+
+const DESIGN_WIDTH = 1800;
+const DESIGN_HEIGHT = 1013;
+const rect = (x, y, w, h) => ({ left: `${x / DESIGN_WIDTH * 100}%`, top: `${y / DESIGN_HEIGHT * 100}%`, width: `${w / DESIGN_WIDTH * 100}%`, height: `${h / DESIGN_HEIGHT * 100}%` });
+const setRect = (element, r) => Object.assign(element.style, rect(...r));
+
+// Every page number below refers to an image from the supplied 35-page PDF.
+// Each sport uses its own five PDF question backgrounds in order.
+const sports = {
+  Football: {
+    pages: [5, 6, 7, 8, 9], textClass: 'dark-text',
+    questions: [
+      ['Which country won the 2022 FIFA World Cup?', ['France', 'Argentina', 'Brazil', 'Croatia'], 1, 'Argentina defeated France in the final to win the 2022 tournament.'],
+      ['Which country has won the men’s FIFA World Cup the most times?', ['Germany', 'Italy', 'Brazil', 'Argentina'], 2, 'Brazil have won the men’s World Cup five times.'],
+      ['How long is a standard football match, excluding added time?', ['60 minutes', '70 minutes', '80 minutes', '90 minutes'], 3, 'A standard match has two 45-minute halves.'],
+      ['How many players does a team normally start with on the field?', ['9', '10', '11', '12'], 2, 'A team normally starts with 11 players, including the goalkeeper.'],
+      ['What is it called when one player scores three goals in a match?', ['A clean sheet', 'A hat-trick', 'A brace', 'A bicycle kick'], 1, 'Three goals by one player in one match is a hat-trick.'],
+      ['What does a red card mean?', ['A warning', 'A substitution', 'The player is sent off', 'The match is paused'], 2, 'A red card means the player must leave the field.'],
+      ['Which club plays its home matches at Anfield?', ['Chelsea', 'Liverpool', 'Arsenal', 'Everton'], 1, 'Anfield is Liverpool FC’s home stadium.'],
+      ['Which club is nicknamed “The Gunners”?', ['Tottenham Hotspur', 'Arsenal', 'Newcastle United', 'West Ham United'], 1, 'The Gunners is the nickname of Arsenal.'],
+      ['Which player is known by the nickname CR7?', ['Neymar', 'Kylian Mbappé', 'Cristiano Ronaldo', 'Karim Benzema'], 2, 'CR7 refers to Cristiano Ronaldo.'],
+      ['What does UEFA stand for?', ['Union of European Football Associations', 'United European Athletic Federation', 'Universal Events for Football', 'United English Football Association'], 0, 'UEFA is the Union of European Football Associations.'],
+      ['When can the goalkeeper normally handle the ball?', ['Anywhere on the field', 'Inside their own penalty area', 'Only near the halfway line', 'Only after a corner'], 1, 'The goalkeeper may handle the ball inside their own penalty area, subject to the Laws of the Game.'],
+      ['How many points does a team usually earn for a league win?', ['1 point', '2 points', '3 points', '4 points'], 2, 'Most standard football league tables award three points for a win.']
+    ]
+  },
+  Basketball: {
+    pages: [11, 12, 13, 14, 15], textClass: 'light-text',
+    questions: [
+      ['How many players from one team are on the court at a time?', ['4', '5', '6', '7'], 1, 'A basketball team has five players on the court at one time.'],
+      ['How many points is a successful free throw worth?', ['1 point', '2 points', '3 points', '4 points'], 0, 'A free throw is worth one point.'],
+      ['How many points is a shot worth from beyond the three-point line?', ['1 point', '2 points', '3 points', '4 points'], 2, 'A successful shot from beyond the three-point line is worth three points.'],
+      ['What is bouncing the ball while moving called?', ['Passing', 'Dribbling', 'Blocking', 'Rebounding'], 1, 'Dribbling means bouncing the ball while moving with it.'],
+      ['Who invented basketball?', ['Michael Jordan', 'James Naismith', 'Kobe Bryant', 'Larry Bird'], 1, 'James Naismith invented basketball in 1891.'],
+      ['What does NBA stand for?', ['National Basketball Association', 'North Basketball Alliance', 'New Basketball Agency', 'National Ball Association'], 0, 'NBA stands for National Basketball Association.'],
+      ['How many points is a normal field goal worth from inside the three-point line?', ['1 point', '2 points', '3 points', '4 points'], 1, 'A field goal from inside the three-point line is worth two points.'],
+      ['What is the name for a shot pushed forcefully down through the hoop?', ['Layup', 'Dunk', 'Free throw', 'Hook pass'], 1, 'A dunk is scored by forcefully putting the ball through the hoop from above.'],
+      ['In the NBA, how long is the shot clock?', ['14 seconds', '20 seconds', '24 seconds', '30 seconds'], 2, 'The NBA shot clock gives a team 24 seconds to attempt a shot.'],
+      ['Which position commonly organizes the team’s offence?', ['Point guard', 'Centre', 'Power forward', 'Small forward'], 0, 'The point guard commonly handles the ball and organizes the offence.'],
+      ['What is a rebound?', ['A pass to the referee', 'Recovering the ball after a missed shot', 'A free throw', 'A type of foul'], 1, 'A rebound is gained when a player secures the ball after a missed field-goal or free-throw attempt.'],
+      ['How high is a regulation basketball hoop?', ['8 feet', '9 feet', '10 feet', '11 feet'], 2, 'A regulation basketball rim is 10 feet above the playing floor.']
+    ]
+  },
+  'Formula 1': {
+    pages: [16, 17, 18, 19, 20], textClass: 'light-text',
+    questions: [
+      ['What does the “F1” in F1 stand for?', ['Fast One', 'Formula One', 'First Racing', 'Final Lap'], 1, 'F1 is short for Formula One.'],
+      ['Which flag signals the end of a race?', ['Yellow flag', 'Blue flag', 'Chequered flag', 'Red flag'], 2, 'The chequered black-and-white flag signals the finish.'],
+      ['What is a pit stop commonly used for?', ['Changing tyres', 'Changing the driver every lap', 'Adding passengers', 'Changing the track'], 0, 'Teams often bring a car into the pit lane to change tyres and make adjustments.'],
+      ['What does pole position mean?', ['Last place on the grid', 'First starting position', 'Fastest pit stop', 'The race winner’s trophy'], 1, 'Pole position is the first starting spot, usually earned through qualifying.'],
+      ['What is the main purpose of the Safety Car?', ['To lead the parade', 'To slow the field during a dangerous situation', 'To give one driver a free lap', 'To check tyre pressure'], 1, 'The Safety Car controls the speed of the field while officials deal with a hazard.'],
+      ['Which famous Grand Prix takes place on the streets of Monte Carlo?', ['British Grand Prix', 'Monaco Grand Prix', 'Italian Grand Prix', 'Canadian Grand Prix'], 1, 'The Monaco Grand Prix is held on the streets of Monte Carlo.'],
+      ['What is the pit lane?', ['The area where teams service cars', 'The podium area', 'The starting grid', 'The race control tower'], 0, 'The pit lane is where teams bring cars in for service during a race.'],
+      ['What does DRS stand for?', ['Driver Racing Speed', 'Drag Reduction System', 'Downforce Rotation Setting', 'Direct Race Start'], 1, 'DRS stands for Drag Reduction System.'],
+      ['What does a yellow flag tell drivers?', ['The race is over', 'There is danger; slow down and be prepared to stop', 'A driver has won', 'The track is clear'], 1, 'A yellow flag warns drivers of danger and requires them to slow down.'],
+      ['What is a Grand Prix?', ['A Formula 1 race event', 'A type of racing tyre', 'A team radio', 'A steering wheel setting'], 0, 'A Grand Prix is a major motor-racing event and the usual name for an F1 race weekend.'],
+      ['What is the championship decided by across a season?', ['The tallest car', 'Points earned in races', 'The number of pit crew members', 'The colour of the car'], 1, 'Drivers and teams earn points based on race results over the season.'],
+      ['What is the starting grid?', ['The order and positions where cars line up to start', 'The garage parking area', 'The list of race sponsors', 'The finishing podium'], 0, 'The starting grid is the set of marked positions where cars line up before the start.']
+    ]
+  },
+  Cricket: {
+    pages: [21, 22, 23, 24, 25], textClass: 'light-text',
+    questions: [
+      ['How many players are on a cricket team?', ['9', '10', '11', '12'], 2, 'A cricket team has 11 players.'],
+      ['How many legal deliveries are in a standard over?', ['4', '5', '6', '8'], 2, 'A standard over contains six legal deliveries.'],
+      ['How many runs is a boundary worth when the ball reaches the rope after touching the ground?', ['2', '3', '4', '6'], 2, 'A boundary is worth four runs when the ball reaches the boundary after touching the ground.'],
+      ['How many runs are scored if the ball clears the boundary without bouncing?', ['2', '4', '5', '6'], 3, 'A ball hit over the boundary without bouncing scores six runs.'],
+      ['How long is the pitch between the wickets?', ['18 yards', '20 yards', '22 yards', '24 yards'], 2, 'The cricket pitch is 22 yards long.'],
+      ['How many stumps make up a wicket?', ['2', '3', '4', '6'], 1, 'A wicket has three stumps with two bails resting on top.'],
+      ['How many overs does each team receive in a standard T20 innings?', ['10', '20', '40', '50'], 1, 'Each side gets 20 overs in a standard T20 international innings.'],
+      ['What does LBW stand for?', ['Leg Before Wicket', 'Long Boundary Win', 'Left Bat Warning', 'Last Ball Wide'], 0, 'LBW means Leg Before Wicket, a way a batter can be dismissed.'],
+      ['Which player wears gloves and usually stands behind the stumps?', ['Bowler', 'Wicketkeeper', 'Opening batter', 'Umpire'], 1, 'The wicketkeeper stands behind the stumps and wears specialist gloves.'],
+      ['What is a Test match traditionally scheduled to last up to?', ['One day', 'Two days', 'Three days', 'Five days'], 3, 'A traditional Test match can be scheduled for up to five days.'],
+      ['What is the job of the bowler?', ['To deliver the ball toward the batter', 'To keep the scorebook', 'To stand outside the boundary', 'To call the toss'], 0, 'The bowler delivers the ball toward the batter from the other end of the pitch.'],
+      ['What is the name for the area where the batter stands to face the bowler?', ['Crease', 'Dugout', 'Penalty box', 'Goal line'], 0, 'The batter takes their position at the crease.']
+    ]
+  },
+  Volleyball: {
+    pages: [26, 27, 28, 29, 30], textClass: 'light-text',
+    questions: [
+      ['How many players from one team are on the court in indoor volleyball?', ['5', '6', '7', '8'], 1, 'Indoor volleyball teams have six players on the court.'],
+      ['How many team contacts are normally allowed before sending the ball over the net?', ['2', '3', '4', '5'], 1, 'A team is normally allowed up to three hits to return the ball.'],
+      ['What action starts a rally?', ['A serve', 'A block', 'A timeout', 'A substitution'], 0, 'A rally begins with a serve.'],
+      ['What is a powerful attacking hit toward the opponent’s court called?', ['Dig', 'Set', 'Spike', 'Serve receive'], 2, 'A spike is an attacking hit intended to send the ball down into the opponent’s court.'],
+      ['What is the name of the specialist defensive player who usually wears a different-coloured jersey?', ['Setter', 'Libero', 'Middle blocker', 'Opposite hitter'], 1, 'The libero is a specialist defensive player and usually wears a contrasting jersey.'],
+      ['How many players are on each side in standard beach volleyball?', ['2', '3', '4', '6'], 0, 'Beach volleyball is normally played with two players per team.'],
+      ['How many points does a team usually need to win one of the first four sets in indoor volleyball?', ['15', '21', '25', '30'], 2, 'The first four sets are usually played to 25 points, with a two-point lead needed.'],
+      ['In which direction do players rotate after winning the right to serve?', ['Counter-clockwise', 'Clockwise', 'They do not rotate', 'Back to front only'], 1, 'Players rotate clockwise when their team wins the right to serve.'],
+      ['What is the player called who usually sets up attacking plays?', ['Setter', 'Libero', 'Referee', 'Server'], 0, 'The setter commonly delivers the set that prepares a teammate to attack.'],
+      ['What is the defensive action of stopping or deflecting an opponent’s attack near the net?', ['A block', 'A spike', 'A serve', 'A rotation'], 0, 'A block is used near the net to stop or deflect an opponent’s attack.'],
+      ['Who invented the game that became volleyball in 1895?', ['James Naismith', 'William G. Morgan', 'Walter Camp', 'Pierre de Coubertin'], 1, 'William G. Morgan created the game in 1895.'],
+      ['What was volleyball originally called?', ['Mintonette', 'Netball', 'Courtball', 'Air tennis'], 0, 'The game was originally called Mintonette.']
+    ]
+  },
+  Tennis: {
+    pages: [31, 32, 33, 34, 35], textClass: 'light-text',
+    questions: [
+      ['How many Grand Slam tournaments are there each year?', ['2', '3', '4', '5'], 2, 'There are four Grand Slam tournaments: the Australian Open, French Open, Wimbledon and US Open.'],
+      ['Which Grand Slam tournament is played on grass courts?', ['French Open', 'Wimbledon', 'US Open', 'Australian Open'], 1, 'Wimbledon is played on grass courts.'],
+      ['Which surface is used at the French Open?', ['Grass', 'Clay', 'Hard court', 'Carpet'], 1, 'The French Open is played on clay courts.'],
+      ['In tennis scoring, what does “love” mean?', ['One point', 'Zero points', 'A tied game', 'A match point'], 1, 'Love means a score of zero.'],
+      ['What score is called deuce in a standard game?', ['15–15', '30–30', '40–40', 'Love–all'], 2, 'Deuce is reached when both players have 40 points in a game.'],
+      ['What starts each point in tennis?', ['A serve', 'A volley', 'A smash', 'A changeover'], 0, 'A point begins with a player serving the ball.'],
+      ['How many players are on each team in a doubles match?', ['1', '2', '3', '4'], 1, 'Doubles is played by two players on each side.'],
+      ['What separates the two sides of a tennis court?', ['A wall', 'A net', 'A rope line', 'A fence'], 1, 'A net divides the two sides of the court.'],
+      ['What is a match point?', ['A point that can end the match', 'The first point of a set', 'A point replayed after a let', 'A point awarded for an ace only'], 0, 'A player has match point when winning the next point would win the match.'],
+      ['Which Grand Slam is played in Melbourne?', ['Wimbledon', 'US Open', 'Australian Open', 'French Open'], 2, 'The Australian Open is held in Melbourne.'],
+      ['What is an ace?', ['A serve the opponent cannot touch with their racket', 'A shot that hits the net twice', 'A point won after a long rally', 'A serve that lands outside the box'], 0, 'An ace is a legal serve that the opponent does not touch with their racket.'],
+      ['What is the line at the back of each side of the court called?', ['Service line', 'Baseline', 'Sideline', 'Centre line'], 1, 'The baseline marks the back boundary of each side of the court.']
+    ]
+  }
+};
+
+const layouts = {
+  5:  { q:[421,187,962,182], a:[[306,416,597,246],[951,416,597,246],[303,693,597,246],[951,693,598,247]], qColor:'#12231d', aColor:'#14231f' },
+  6:  { q:[334,117,1199,260], a:[[222,461,652,179],[939,461,651,179],[222,728,652,179],[939,728,651,179]], qColor:'#fff', aColor:'#14231f' },
+  7:  { q:[367,115,1034,278], a:[[232,427,592,159],[969,427,592,159],[232,688,592,158],[969,688,592,158]], qColor:'#fff', aColor:'#15233d' },
+  8:  { q:[441,121,862,230], a:[[269,428,584,156],[915,428,584,156],[269,700,584,157],[915,700,584,157]], qColor:'#28200a', aColor:'#17211e' },
+  9:  { q:[397,132,1006,275], a:[[173,529,651,179],[938,529,652,179],[173,772,651,179],[938,772,652,179]], qColor:'#fff', aColor:'#15251e' },
+  11: { q:[289,74,1373,192], a:[[375,348,1116,131],[377,497,1114,130],[377,654,1114,130],[376,827,1115,133]], qColor:'#fff', aColor:'#fff' },
+  12: { q:[84,29,1716,212], a:[[296,280,1263,171],[283,467,1276,170],[306,652,1253,171],[306,841,1253,170]], qColor:'#fff', aColor:'#fff' },
+  13: { q:[94,102,1653,221], a:[[188,398,1467,114],[184,544,1477,120],[187,688,1468,114],[189,830,1470,121]], qColor:'#fff', aColor:'#fff' },
+  14: { q:[78,36,1668,295], a:[[174,352,1452,130],[183,521,1452,134],[174,685,1449,130],[174,848,1452,128]], qColor:'#fff', aColor:'#fff' },
+  15: { q:[234,94,1481,285], a:[[342,414,1262,124],[342,564,1262,124],[342,714,1262,124],[342,864,1262,125]], qColor:'#fff', aColor:'#fff' },
+  16: { q:[147,57,1519,272], a:[[194,352,1407,144],[200,513,1402,151],[200,688,1404,144],[198,856,1397,144]], qColor:'#fff', aColor:'#17223b' },
+  17: { q:[161,47,1580,334], a:[[390,432,1075,111],[390,577,1075,127],[390,730,1075,121],[390,880,1075,127]], qColor:'#fff', aColor:'#fff' },
+  18: { q:[159,54,1537,308], a:[[263,384,1330,133],[263,545,1332,135],[263,712,1330,137],[263,870,1330,142]], qColor:'#fff', aColor:'#fff' },
+  19: { q:[199,195,1401,293], a:[[335,508,1130,105],[335,632,1130,106],[335,755,1130,107],[335,879,1130,107]], qColor:'#fff', aColor:'#fff' },
+  20: { q:[212,138,1488,292], a:[[351,448,1241,96],[349,592,1243,96],[349,737,1246,95],[351,881,1247,98]], qColor:'#fff', aColor:'#fff' },
+  21: { q:[78,161,1648,280], a:[[270,489,1249,87],[273,608,1250,95],[275,728,1250,88],[277,848,1250,96]], qColor:'#1f1019', aColor:'#25141b' },
+  22: { q:[170,102,1460,265], a:[[265,432,1274,96],[260,577,1270,95],[261,718,1279,103],[260,864,1280,95]], qColor:'#fff', aColor:'#fff' },
+  23: { q:[123,112,1552,248], a:[[243,448,1313,112],[245,592,1311,112],[245,736,1311,112],[245,880,1310,102]], qColor:'#fff', aColor:'#fff' },
+  24: { q:[108,227,1518,236], a:[[257,522,1286,86],[257,647,1286,88],[257,768,1286,88],[257,889,1286,87]], qColor:'#fff', aColor:'#06263b' },
+  25: { q:[159,156,1539,279], a:[[201,480,1436,99],[201,606,1436,105],[202,735,1434,97],[201,864,1435,96]], qColor:'#22233e', aColor:'#22233e' },
+  26: { q:[100,110,1454,202], a:[[230,428,1353,116],[227,576,1356,112],[231,720,1352,111],[231,865,1347,114]], qColor:'#fff', aColor:'#fff' },
+  27: { q:[154,170,1569,256], a:[[227,480,1421,106],[227,613,1418,104],[228,741,1417,109],[228,872,1416,108]], qColor:'#fff', aColor:'#fff' },
+  28: { q:[57,80,1640,259], a:[[269,400,1257,120],[269,560,1263,112],[268,704,1263,112],[268,849,1261,126]], qColor:'#fff', aColor:'#fff' },
+  29: { q:[209,96,1424,345], a:[[271,477,1302,97],[271,607,1300,96],[272,734,1299,98],[272,863,1299,97]], qColor:'#fff', aColor:'#fff' },
+  30: { q:[105,34,1623,296], a:[[205,382,1419,131],[210,543,1414,132],[210,694,1412,138],[210,850,1413,139]], qColor:'#fff', aColor:'#fff' },
+  31: { q:[136,75,1550,294], a:[[336,408,1180,104],[336,560,1182,112],[336,716,1180,102],[336,862,1180,113]], qColor:'#22223e', aColor:'#22223e' },
+  32: { q:[174,32,1553,275], a:[[405,352,1058,144],[405,521,1058,150],[405,691,1058,149],[405,861,1058,150]], qColor:'#082a3d', aColor:'#082a3d' },
+  33: { q:[221,17,1412,267], a:[[321,311,1253,150],[320,508,1248,148],[321,685,1252,150],[318,862,1252,150]], qColor:'#fff', aColor:'#fff' },
+  34: { q:[170,49,1447,247], a:[[219,336,1323,132],[218,512,1324,136],[241,696,1318,136],[233,874,1326,134]], qColor:'#fff', aColor:'#fff' },
+  35: { q:[246,72,1350,242], a:[[344,337,1107,143],[349,513,1102,143],[349,689,1102,143],[349,864,1103,144]], qColor:'#fff', aColor:'#fff' }
+};
+
+const sportCards = [
+  ['Football', [117,324,469,264]],
+  ['Formula 1', [666,324,468,264]],
+  ['Cricket', [1198,324,469,264]],
+  ['Basketball', [117,648,469,263]],
+  ['Tennis', [666,648,468,263]],
+  ['Volleyball', [1198,648,469,263]]
+];
+const $ = id => document.getElementById(id);
+const screens = ['homeScreen','sportsScreen','instructionsScreen','quizScreen','resultScreen'];
+let currentSport = '';
+let currentQuestions = [];
+let currentIndex = 0;
+let score = 0;
+const QUESTION_TIME_MS = 15000;
+let timeLeft = 15;
+let timerId = null;
+let timerEndsAt = 0;
+let isAnswered = false;
+
+function showScreen(id, backgroundPage) {
+  screens.forEach(name => $(name).classList.toggle('active', name === id));
+  if (backgroundPage) $('stageBg').src = `images/page-${String(backgroundPage).padStart(2,'0')}.webp`;
+}
+function shuffle(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+function buildSportButtons() {
+  const parent = $('sportButtons');
+  parent.innerHTML = '';
+  sportCards.forEach(([name, box]) => {
+    const button = document.createElement('button');
+    button.className = 'hotspot sport-choice';
+    button.textContent = name.toUpperCase();
+    setRect(button, box);
+    button.addEventListener('click', () => startSport(name));
+    parent.appendChild(button);
+  });
+}
+function startSport(name) {
+  currentSport = name;
+  currentQuestions = shuffle(sports[name].questions).slice(0, 10);
+  currentIndex = 0;
+  score = 0;
+  showQuestion();
+}
+function styleBox(element, box) { setRect(element, box); }
+function updateTimerDisplay(remainingMs) {
+  const clampedMs = Math.max(0, Math.min(QUESTION_TIME_MS, remainingMs));
+  const progress = (clampedMs / QUESTION_TIME_MS) * 100;
+  timeLeft = Math.ceil(clampedMs / 1000);
+  $('timerFill').style.width = `${progress}%`;
+  $('timerText').textContent = `${timeLeft}s`;
+  $('timerCylinder').classList.toggle('urgent', clampedMs <= 5000);
+  $('timerCylinder').setAttribute('aria-label', `${timeLeft} seconds remaining`);
+}
+function showQuestion() {
+  clearInterval(timerId);
+  isAnswered = false;
+  timeLeft = 15;
+  const sport = sports[currentSport];
+  const question = currentQuestions[currentIndex];
+  const page = sport.pages[currentIndex % sport.pages.length];
+  const layout = layouts[page];
+  showScreen('quizScreen', page);
+
+  const panel = $('questionPanel');
+  panel.classList.remove('answered');
+  styleBox(panel, layout.q);
+  panel.style.color = layout.qColor;
+  $('questionMetaLeft').textContent = `${currentSport} · QUESTION ${currentIndex + 1} / 10`;
+  $('questionText').textContent = question[0];
+  $('feedbackText').textContent = '';
+  $('continueButton').textContent = currentIndex === 9 ? 'SEE SCORE →' : 'NEXT →';
+  updateTimerDisplay(QUESTION_TIME_MS);
+
+  const answers = $('answerButtons');
+  answers.innerHTML = '';
+  question[1].forEach((label, optionIndex) => {
+    const button = document.createElement('button');
+    button.className = 'hotspot answer-hotspot';
+    button.type = 'button';
+    button.style.color = layout.aColor;
+    button.innerHTML = `<span class="answer-label"></span>`;
+    button.querySelector('.answer-label').textContent = label;
+    styleBox(button, layout.a[optionIndex]);
+    button.addEventListener('click', () => chooseAnswer(optionIndex, false));
+    answers.appendChild(button);
+  });
+
+  timerEndsAt = Date.now() + QUESTION_TIME_MS;
+  timerId = setInterval(() => {
+    const remainingMs = Math.max(0, timerEndsAt - Date.now());
+    updateTimerDisplay(remainingMs);
+    if (remainingMs <= 0 && !isAnswered) chooseAnswer(-1, true);
+  }, 100);
+}
+function chooseAnswer(choice, timedOut) {
+  if (isAnswered) return;
+  isAnswered = true;
+  clearInterval(timerId);
+  if (!timedOut) updateTimerDisplay(Math.max(0, timerEndsAt - Date.now()));
+  else updateTimerDisplay(0);
+  const question = currentQuestions[currentIndex];
+  const correctIndex = question[2];
+  const correct = choice === correctIndex;
+  if (correct) score += 1;
+  const buttons = [...$('answerButtons').children];
+  buttons.forEach((button, index) => {
+    button.disabled = true;
+    if (index === correctIndex) button.classList.add('reveal-correct');
+    if (index === choice && !correct) button.classList.add('chosen-wrong');
+    if (index === choice && correct) button.classList.add('chosen-correct');
+  });
+  let start = timedOut ? `TIME IS UP. Correct answer: ${question[1][correctIndex]}.` : (correct ? 'CORRECT! ' : `NOT QUITE. Correct answer: ${question[1][correctIndex]}. `);
+  $('feedbackText').textContent = `${start} ${question[3]}`;
+  $('questionPanel').classList.add('answered');
+}
+function continueQuiz() {
+  if (!isAnswered) return;
+  if (currentIndex < 9) {
+    currentIndex += 1;
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+function scoreMessage(value) {
+  if (value === 10) return 'PERFECT SCORE! You are a sports expert!';
+  if (value >= 8) return 'Excellent work! You really know your sport.';
+  if (value >= 6) return 'Great effort! You know your stuff.';
+  if (value >= 4) return 'Not bad! Keep practising and try again.';
+  return 'Good try! Play again and beat your score.';
+}
+function showResult() {
+  clearInterval(timerId);
+  const isFootball = currentSport === 'Football';
+  showScreen('resultScreen', isFootball ? 10 : 4);
+  const message = scoreMessage(score);
+  $('genericResult').style.display = isFootball ? 'none' : 'flex';
+  $('footballResult').style.display = isFootball ? 'block' : 'none';
+  if (isFootball) {
+    $('footballResultScore').textContent = `${score} / 10`;
+    $('footballResultMessage').textContent = message;
+  } else {
+    $('resultSport').textContent = `${currentSport.toUpperCase()} · FINAL SCORE`;
+    $('resultScore').textContent = `${score} / 10`;
+    $('resultMessage').textContent = message;
+  }
+}
+function backToSports() {
+  clearInterval(timerId);
+  showScreen('sportsScreen', 2);
+}
+function replaySport() { startSport(currentSport); }
+
+$('goSports').addEventListener('click', backToSports);
+$('goInstructions').addEventListener('click', () => showScreen('instructionsScreen', 3));
+$('instructionsTile3').addEventListener('click', backToSports);
+$('continueButton').addEventListener('click', continueQuiz);
+$('replayButton').addEventListener('click', replaySport);
+$('chooseSportButton').addEventListener('click', backToSports);
+$('footballReplayButton').addEventListener('click', replaySport);
+$('footballChooseButton').addEventListener('click', backToSports);
+buildSportButtons();
+</script>
+</body>
+</html>

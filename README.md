@@ -49,7 +49,7 @@ it's plain HTML/CSS/JavaScript
 
 Run locally in your terminal:
 ```bash
-git clone 
+git clone https://github.com/shadeisonyt-code/Sports-Iq-test
 cd 
 open index.html
 ```
